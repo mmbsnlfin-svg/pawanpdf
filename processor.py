@@ -65,8 +65,7 @@ def process(data):
         # Preserve the original e-invoice QR; disable only the payment QR.
         box=region(423,538,565,662)
         p.draw_rect(box,color=None,fill=(1,1,1),overlay=True)
-        p.insert_textbox(box+(4,45,-4,-4),'Payment QR disabled',fontsize=9,color=(.25,.25,.25),align=1)
-        p.insert_textbox(region(15,807,580,833),'CURRENT CHARGES ONLY - MODIFIED COPY - NOT FOR PAYMENT',fontsize=9,fontname='hebo',color=(.25,.25,.25),align=1)
+        p.insert_textbox(region(15,807,580,833),'CURRENT CHARGES ONLY',fontsize=9,fontname='hebo',color=(.25,.25,.25),align=1)
         out=doc.tobytes(garbage=4,deflate=True)
         with fitz.open(stream=out,filetype='pdf') as check:
             if len(check)!=len(doc) or check[0].get_text().count(f'{amount:.2f}')<6:raise ValueError('Output validation failed')
