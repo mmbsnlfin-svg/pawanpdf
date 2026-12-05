@@ -1,5 +1,5 @@
 import re
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 import fitz
 
 NUM=r'\d[\d,]*\.\d{2}'
@@ -12,7 +12,7 @@ def words(n):
     for base,label in [(10000000,'crore'),(100000,'lakh'),(1000,'thousand'),(100,'hundred')]:
         if n>=base:return words(n//base)+' '+label+(' '+words(n%base) if n%base else '')
 
-def process(data):
+def process(data, round_up=False):
     with fitz.open(stream=data,filetype='pdf') as doc:
         p=doc[0]; w,h=p.rect.width,p.rect.height
         if p.rotation or abs(w/h-595.276/841.89)>.015:raise ValueError('Unsupported page geometry')
@@ -28,18 +28,19 @@ def process(data):
         fields=[('top',(440,120,590,155)),('previous',(15,240,100,270)),('last',(105,240,200,270)),('balance',(395,240,495,270)),('payable',(495,235,590,255)),('slip',(10,725,390,750)),('counterfoil',(465,765,590,790))]
         s,m=pick(region(330,414,420,433),NUM); amount=Decimal(m.group().replace(',',''))
         if amount<0:raise ValueError('Negative current charges')
+        payable = amount.quantize(Decimal('1'), rounding=ROUND_CEILING) if round_up else amount
         jobs=[]; old={}
         def replace(s,original,new):
             hits=p.search_for(original,clip=fitz.Rect(s['bbox'])+(-.5,-.5,.5,.5))
             if len(hits)!=1:raise ValueError('Cannot uniquely locate '+original)
             r=hits[0]; jobs.append((r,new,s['size'],s['origin'][1],bool(s['flags']&16)))
         for key,coords in fields:
-            s,m=pick(region(*coords),NUM); old[key]=m.group();replace(s,m.group(),'0.00' if key in ('previous','last') else f'{amount:.2f}')
+            s,m=pick(region(*coords),NUM); old[key]=m.group();replace(s,m.group(),'0.00' if key in ('previous','last') else f'{payable:.2f}')
         # Amount in words is a two-line field in the supplied template.
         line1,_=pick(region(260,55,590,73),r'Rupees.*')
         candidates=[s for s in spans if region(250,72,590,83).contains(fitz.Point((s['bbox'][0]+s['bbox'][2])/2,(s['bbox'][1]+s['bbox'][3])/2)) and 'only' in s['text'].lower()]
         if len(candidates)!=1:raise ValueError('Unsupported amount-in-words layout')
-        whole=int(amount); paise=int((amount-whole)*100)
+        whole=int(payable); paise=int((payable-whole)*100)
         phrase='Rupees '+words(whole)+(' and '+words(paise)+' paise' if paise else '')+' only'
         # Put entire wording across two available lines without changing the label.
         font='hebo'; size=8; first=''; second=''
@@ -68,7 +69,7 @@ def process(data):
         p.insert_textbox(region(15,807,580,833),'CURRENT CHARGES ONLY',fontsize=9,fontname='hebo',color=(.25,.25,.25),align=1)
         out=doc.tobytes(garbage=4,deflate=True)
         with fitz.open(stream=out,filetype='pdf') as check:
-            if len(check)!=len(doc) or check[0].get_text().count(f'{amount:.2f}')<6:raise ValueError('Output validation failed')
+            if len(check)!=len(doc) or check[0].get_text().count(f'{payable:.2f}')<5 or f'{amount:.2f}' not in check[0].get_text():raise ValueError('Output validation failed')
         def identifier(label):
             m=re.search(label+r'\s*([^\s]+)',text);return m.group(1) if m else ''
-        return out,{'Account':identifier('Account No:'),'Invoice':identifier('Invoice No:'),'Original payable':old['top'],'Previous balance':old['previous'],'Last payment':old['last'],'Current charges':float(amount),'Status':'Review draft'}
+        return out,{'Account':identifier('Account No:'),'Invoice':identifier('Invoice No:'),'Original payable':old['top'],'Previous balance':old['previous'],'Last payment':old['last'],'Current charges':float(amount),'Proposed payable':float(payable),'Status':'Review draft'}
