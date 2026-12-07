@@ -3,8 +3,8 @@ import zipfile
 from pathlib import Path
 import streamlit as st
 
-st.set_page_config(page_title='BSNL Invoice Processor V4.2', layout='centered')
-st.title('BSNL Invoice Processor V4.2')
+st.set_page_config(page_title='BSNL Invoice Processor V4.3', layout='centered')
+st.title('BSNL Invoice Processor V4.3')
 st.caption('Current charges only | First-page review PDFs')
 st.info('Modified PDFs are review drafts, not official invoices or payment instructions.')
 
@@ -13,7 +13,7 @@ def clear_results():
 
 files = st.file_uploader('Upload one or multiple PDF invoices', type=['pdf'], accept_multiple_files=True, on_change=clear_results)
 round_up = st.checkbox('Round up payable amount to the next whole rupee', value=False, on_change=clear_results)
-st.caption('If unchecked, exact current charges including paise are used. Tax and current charges remain unchanged.')
+st.caption('If unchecked, exact current charges including paise are used. Account Balance, tax and current charges remain exact, even when rounding is enabled.')
 if st.button('Process PDFs', type='primary', disabled=not files):
     from processor import process
     results, errors = [], []
