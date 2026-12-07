@@ -4,7 +4,7 @@ from pathlib import Path
 import streamlit as st
 
 st.set_page_config(page_title='BSNL Invoice Processor V4.3', layout='centered')
-st.title('BSNL Invoice Processor V4.3')
+st.title('BSNL Invoice PDF Processor V4.3')
 st.caption('Created By Hrushikesh Kesale AO MH Circle')
 st.info('Modified PDFs are review drafts, not official invoices or payment instructions.')
 
