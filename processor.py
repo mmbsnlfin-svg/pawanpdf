@@ -35,7 +35,7 @@ def process(data, round_up=False):
             if len(hits)!=1:raise ValueError('Cannot uniquely locate '+original)
             r=hits[0]; jobs.append((r,new,s['size'],s['origin'][1],bool(s['flags']&16)))
         for key,coords in fields:
-            s,m=pick(region(*coords),NUM); old[key]=m.group();replace(s,m.group(),'0.00' if key in ('previous','last') else f'{payable:.2f}')
+            s,m=pick(region(*coords),NUM); old[key]=m.group();replace(s,m.group(),'0.00' if key in ('previous','last') else f'{amount if key == "balance" else payable:.2f}')
         # Amount in words is a two-line field in the supplied template.
         line1,_=pick(region(260,55,590,73),r'Rupees.*')
         candidates=[s for s in spans if region(250,72,590,83).contains(fitz.Point((s['bbox'][0]+s['bbox'][2])/2,(s['bbox'][1]+s['bbox'][3])/2)) and 'only' in s['text'].lower()]
@@ -66,10 +66,10 @@ def process(data, round_up=False):
         # Preserve the original e-invoice QR; disable only the payment QR.
         box=region(423,538,565,662)
         p.draw_rect(box,color=None,fill=(1,1,1),overlay=True)
-        p.insert_textbox(region(15,807,580,833),'CURRENT CHARGES ONLY',fontsize=9,fontname='hebo',color=(.25,.25,.25),align=1)
+        p.insert_textbox(region(15,807,580,833),' ',fontsize=9,fontname='hebo',color=(.25,.25,.25),align=1)
         out=doc.tobytes(garbage=4,deflate=True)
         with fitz.open(stream=out,filetype='pdf') as check:
-            if len(check)!=len(doc) or check[0].get_text().count(f'{payable:.2f}')<5 or f'{amount:.2f}' not in check[0].get_text():raise ValueError('Output validation failed')
+            if len(check)!=len(doc) or check[0].get_text().count(f'{payable:.2f}')<4 or f'{amount:.2f}' not in check[0].get_text():raise ValueError('Output validation failed')
         def identifier(label):
             m=re.search(label+r'\s*([^\s]+)',text);return m.group(1) if m else ''
         return out,{'Account':identifier('Account No:'),'Invoice':identifier('Invoice No:'),'Original payable':old['top'],'Previous balance':old['previous'],'Last payment':old['last'],'Current charges':float(amount),'Proposed payable':float(payable),'Status':'Review draft'}
