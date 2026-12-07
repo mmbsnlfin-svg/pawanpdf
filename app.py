@@ -5,7 +5,7 @@ import streamlit as st
 
 st.set_page_config(page_title='BSNL Invoice Processor V4.3', layout='centered')
 st.title('BSNL Invoice Processor V4.3')
-st.caption('Current charges only | First-page review PDFs')
+st.caption('Created By Hrushikesh Kesale AO MH Circle')
 st.info('Modified PDFs are review drafts, not official invoices or payment instructions.')
 
 def clear_results():
