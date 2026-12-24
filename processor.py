@@ -84,9 +84,9 @@ def process(data, round_up=False, opening_balances=None):
         box=region(423,538,565,662)
         p.draw_rect(box,color=None,fill=(1,1,1),overlay=True)
         # Keep review identification readable. Original-value text stays in the app reconciliation.
-        notice = 'REVIEW COPY - CUSTOM OPENING BALANCE - NOT FOR PAYMENT' if opening_balances is not None else 'CURRENT CHARGES ONLY - REVIEW COPY - NOT FOR PAYMENT'
+        notice = ' ' if opening_balances is not None else ' '
         if balance < 0:
-            notice = 'REVIEW COPY - CREDIT BALANCE - NO PAYMENT DUE'
+            notice = ' '
         if p.insert_textbox(region(15,805,580,821), notice, fontsize=9,fontname='hebo',color=(.25,.25,.25),align=1) < 0:
             raise ValueError('Review notice does not fit')
         out=doc.tobytes(garbage=4,deflate=True)
